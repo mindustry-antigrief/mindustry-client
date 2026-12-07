@@ -625,6 +625,10 @@ public class SchematicBrowserDialog extends BaseDialog {
         Core.app.post(() -> {
             Log.err("Schematic repository " + link + " could not be reached", e);
             ui.showException(Core.bundle.format("client.schematic.browser.fail.fetch", link), e);
+            if (unfetchedRepositories.remove(link) && unfetchedRepositories.isEmpty()) { // The final fetch failed: rebuild the results of the fetches that didn't
+                loadRepositories();
+                rebuildResults();
+            }
         });
     }
 
