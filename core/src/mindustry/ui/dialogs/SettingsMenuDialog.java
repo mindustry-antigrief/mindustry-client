@@ -434,6 +434,7 @@ public class SettingsMenuDialog extends BaseDialog{
         client.checkPref("blockreplace", true);
         client.checkPref("instantturn", true);
         client.checkPref("autoboost", false);
+        client.checkPref("unitboosthold", true);
         client.checkPref("assumeunstrict", false);
         client.checkPref("returnonmove", false);
         client.checkPref("nostrafepenalty", false);
@@ -607,7 +608,6 @@ public class SettingsMenuDialog extends BaseDialog{
 
         game.checkPref("doubletapmine", false);
         game.checkPref("commandmodehold", true);
-        game.checkPref("unitboosthold", true);
 
         if(steam){
             game.sliderPref("playerlimit", 16, 2, 250, i -> {
