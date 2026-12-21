@@ -93,44 +93,33 @@ public class KeybindDialog extends Dialog{
                 lastCategory = keybind.category;
             }
 
-            if(keybind.defaultValue instanceof Axis a){
-                boolean isAxis = a.min != null;
-                table.add(bundle.get("keybind." + keybind.name + ".name", Strings.capitalize(keybind.name)), Color.white).left().padRight(40).padLeft(8);
+            boolean isAxis = keybind.defaultValue instanceof Axis;
+            table.add(bundle.get("keybind." + keybind.name + ".name", Strings.capitalize(keybind.name)), Color.white).left().padRight(40).padLeft(8);
 
+            if(isAxis){
                 table.labelWrap(() -> {
+                    String modifiersText = Seq.with(keybind.value.modifiers).toString("", m -> m.getModifierName() + " + ");
                     Axis axis = keybind.value;
-                    return Seq.with(keybind.value.modifiers).toString("", m -> m.getModifierName() + " + ") + (axis.key != null ? axis.key.getName() : axis.min.getName() + " [red]/[] " + axis.max.getName());
+                    return axis.key != null ? modifiersText + axis.key.getName() : axis.min.getName() + " [red]/[] " + modifiersText + axis.max.getName();
                 }).color(Pal.accent).left().minWidth(90).fillX().padRight(20);
-
-                table.button("@settings.rebind", tstyle, () -> {
-                    rebindAxis = isAxis;
-                    rebindMin = isAxis;
-                    openDialog(keybind);
-                }).size(bw, bh);
-                table.button("@client.settings.unbind", tstyle, () -> {
-                    rebindAxis = isAxis;
-                    rebindMin = isAxis;
-                    rebind(keybind, KeyCode.unset);
-                }).size(bw, bh).padLeft(4f).disabled(isAxis ? t -> keybind.value.min == KeyCode.unset : t -> keybind.value.key == KeyCode.unset);
             }else{
-                table.add(bundle.get("keybind." + keybind.name + ".name", Strings.capitalize(keybind.name)), Color.white).left().padRight(40).padLeft(8);
                 table.add(keybind.value.key.getName()).update(l -> {
-                    l.setText(Seq.with(keybind.value.modifiers).toString("", m -> m.getModifierName() + " + ") + keybind.value.key.getName());
+                    String modifiersText = Seq.with(keybind.value.modifiers).toString("", m -> m.getModifierName() + " + ");
+                    l.setText(modifiersText + keybind.value.key.getName());
                     l.setColor(keybind.value.key == KeyCode.unset ? Color.darkGray : Pal.accent);
                 }).color(Pal.accent).left().minWidth(90).padRight(20);
-
-                table.button("@settings.rebind", tstyle, () -> {
-                    rebindAxis = false;
-                    rebindMin = false;
-                    openDialog(keybind);
-                }).size(bw, bh);
-
-                table.button("@client.settings.unbind", tstyle, () -> {
-                    rebindAxis = false;
-                    rebindMin = false;
-                    rebind(keybind, KeyCode.unset);
-                }).size(bw, bh).padLeft(4f).disabled(t -> keybind.value.key == KeyCode.unset);
             }
+
+            table.button("@settings.rebind", tstyle, () -> {
+                rebindAxis = isAxis;
+                rebindMin = isAxis;
+                openDialog(keybind);
+            }).size(bw, bh);
+            table.button("@client.settings.unbind", tstyle, () -> {
+                rebindAxis = isAxis;
+                rebindMin = isAxis;
+                rebind(keybind, KeyCode.unset);
+            }).size(bw, bh).padLeft(4f).disabled(isAxis ? t -> keybind.value.min == KeyCode.unset : t -> keybind.value.key == KeyCode.unset);
             if(keybind != Binding.menu) table.button("@settings.resetKey", tstyle, keybind::resetToDefault).disabled(t -> keybind.isDefault()).size(bw, bh).pad(2f).padLeft(4f);
             table.row();
         }
@@ -149,11 +138,11 @@ public class KeybindDialog extends Dialog{
     
     void rebind(KeyBind bind, Seq<KeyCode> modifiers, KeyCode newKey){
         if(rebindDialog != null) rebindDialog.hide();
-        boolean isAxis = bind.defaultValue instanceof Axis axis && axis.min != null;
+        boolean isAxis = bind.defaultValue instanceof Axis;
 
         if(isAxis){
             if(newKey.axis || !rebindMin){
-                if(newKey == minKey) newKey = KeyCode.unset; //if the user enters the same key for both sides of the axis, set the up side to unset. this keeps the same behavior as previous but stores more sensible data.
+                if(newKey == minKey && modifiers.isEmpty()) newKey = KeyCode.unset; //if the user enters the same key for both sides of the axis, set the up side to unset. this keeps the same behavior as previous but stores more sensible data.
                 bind.value = newKey.axis ? new Axis(newKey) : new Axis(minKey, newKey);
             }
         }else{
