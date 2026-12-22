@@ -849,7 +849,6 @@ public class SettingsMenuDialog extends BaseDialog{
                 f.copyTo(target);
             }
         });
-        dest.delete();
 
         //clear old data
         settings.clear();
