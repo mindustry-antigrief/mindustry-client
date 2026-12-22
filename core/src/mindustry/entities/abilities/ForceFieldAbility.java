@@ -48,7 +48,7 @@ public class ForceFieldAbility extends Ability{
             b.absorb();
             Fx.absorb.at(b);
             paramField.hitSound.at(b.x, b.y, 1f + Mathf.range(0.1f), paramField.hitSoundVolume);
-            paramUnit.shield -= b.type().shieldDamage(b);
+            paramUnit.shield -= b.type().shieldDamage(b) / Vars.state.rules.unitHealth(paramUnit.team);
             paramField.alpha = 1f;
         }
     };
@@ -71,10 +71,6 @@ public class ForceFieldAbility extends Ability{
 
     ForceFieldAbility(){}
 
-    public float scaledMax(Unit unit){
-        return max * Vars.state.rules.unitHealth(unit.team);
-    }
-
     @Override
     public void addStats(Table t){
         super.addStats(t);
@@ -96,7 +92,7 @@ public class ForceFieldAbility extends Ability{
             breakSound.at(unit.x, unit.y);
         }
 
-        if(unit.shield < scaledMax(unit)){
+        if(unit.shield < max){
             unit.shield += Time.delta * regen;
         }
 
@@ -151,12 +147,12 @@ public class ForceFieldAbility extends Ability{
 
     @Override
     public void displayBars(Unit unit, Table bars){
-        bars.add(new Bar(() -> Core.bundle.get("stat.shieldhealth") + " (" + unit.shield + ")", () -> Pal.accent, () -> unit.shield / scaledMax(unit))).row();
+        bars.add(new Bar(() -> Core.bundle.get("stat.shieldhealth") + " (" + unit.shield + ")", () -> Pal.accent, () -> unit.shield / max)).row();
     }
 
     @Override
     public void created(Unit unit){
-        unit.shield = scaledMax(unit);
+        unit.shield = max;
     }
 
     public void checkRadius(Unit unit){

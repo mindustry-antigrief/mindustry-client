@@ -328,12 +328,16 @@ public class BeamDrill extends Block{
 
                         if(boostWarmup < 0.99f){
                             Draw.alpha((1f - boostWarmup) * opacity);
-                            Drawf.laser(laser, laserEnd, lsx, lsy, lx, ly, width);
+                            Drawf.laser(laser, laserEnd, laserEnd, lsx, lsy, lx, ly, width, false);
                         }
 
                         if(boostWarmup > 0.001f){
                             Draw.alpha(boostWarmup * opacity);
-                            Drawf.laser(laserBoost, laserEndBoost, lsx, lsy, lx, ly, width);
+                            Drawf.laser(laserBoost, laserEndBoost, laserEndBoost, lsx, lsy, lx, ly, width, false);
+                        }
+
+                        if(warmup > 0.001f){
+                            Drawf.light(lsx, lsy, lx, ly, 30f, Color.orange, 0.3f * warmup * opacity);
                         }
                     }
                     Draw.color();

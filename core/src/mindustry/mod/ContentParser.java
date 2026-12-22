@@ -39,6 +39,7 @@ import mindustry.io.*;
 import mindustry.maps.generators.*;
 import mindustry.maps.planet.*;
 import mindustry.mod.Mods.*;
+import mindustry.mod.data.*;
 import mindustry.type.*;
 import mindustry.type.weather.*;
 import mindustry.world.*;
@@ -56,6 +57,11 @@ import static mindustry.Vars.*;
 @SuppressWarnings("unchecked")
 public class ContentParser{
     private static final boolean ignoreUnknownFields = true;
+    /** Packages of classes that JSON can create and edit. */
+    private static final String[] parseablePackages = {
+        "mindustry.ai.", "mindustry.content.", "mindustry.ctype.", "mindustry.entities.", "mindustry.game.", "mindustry.gen.", "mindustry.graphics.g3d.",
+        "mindustry.maps.", "mindustry.type.", "mindustry.world.", "arc.struct.", "arc.math."
+    };
     private static final ContentType[] typesToSearch = {ContentType.block, ContentType.item, ContentType.unit, ContentType.liquid, ContentType.planet};
     static final ObjectSet<Class<?>> implicitNullable = ObjectSet.with(TextureRegion.class, TextureRegion[].class, TextureRegion[][].class, TextureRegion[][][].class);
 
@@ -111,8 +117,10 @@ public class ContentParser{
                 String str = data.asString();
                 if(str.startsWith(Vars.schematicBaseStart)){
                     return Schematics.readBase64(str);
-                }else{
+                }else if(DataAsset.validPath(str)){
                     return Schematics.read(Vars.tree.get("schematics/" + str + "." + Vars.schematicExtension));
+                }else{
+                    throw new IllegalArgumentException("Invalid schematic name: " + str);
                 }
             }
         });
@@ -420,6 +428,8 @@ public class ContentParser{
 
         @Override
         protected Object newInstance(Class type){
+            if(type != UnitReq.class && !canParse(type)) throw new IllegalArgumentException("Objects of type '" + type.getName() + "' cannot be created from JSON.");
+
             Object o = super.newInstance(type);
             onNewInstance(o, type);
             return o;
@@ -1180,6 +1190,7 @@ public class ContentParser{
     }
 
     <T> T make(Class<T> type){
+        checkParse(type);
         try{
             Constructor<T> cons = type.getDeclaredConstructor();
             cons.setAccessible(true);
@@ -1190,6 +1201,7 @@ public class ContentParser{
     }
 
     private <T> T make(Class<T> type, String name){
+        checkParse(type);
         try{
             Constructor<T> cons = type.getDeclaredConstructor(String.class);
             cons.setAccessible(true);
@@ -1200,6 +1212,7 @@ public class ContentParser{
     }
 
     private <T> Prov<T> supply(Class<T> type){
+        checkParse(type);
         try{
             Constructor<T> cons = type.getDeclaredConstructor();
             return () -> {
@@ -1215,8 +1228,11 @@ public class ContentParser{
     }
 
     Prov<UnitController> resolveController(String type){
+        Class<?> cls = resolve(type, FlyingAI.class);
+        //other classes would only fail once a unit is created
+        if(!UnitController.class.isAssignableFrom(cls)) throw new IllegalArgumentException("'" + type + "' is not a unit controller.");
         //this is used as a captured value to avoid parsing it multiple times
-        var controller = supply(resolve(type, FlyingAI.class));
+        var controller = supply((Class<UnitController>)cls);
         return controller::get;
     }
 
@@ -1419,6 +1435,41 @@ public class ContentParser{
         }
     }
 
+    /**
+     * @return whether JSON (mods and data patches) may create or edit objects of this type.
+     * This is the case for game data classes, plain value types, and anything that extends them; lambdas can capture arbitrary objects, so they are never allowed.
+     */
+    public static boolean canParse(Class<?> type){
+        while(type.isArray()) type = type.getComponentType();
+        if(type.isPrimitive() || type.isEnum() || type == String.class || type == Object.class || Reflect.isWrapper(type)) return true;
+        if(type.isSynthetic() || type.getName().contains("$$Lambda")) return false;
+
+        for(Class<?> c = type; c != null; c = c.getSuperclass()){
+            if(isParseableClass(c)) return true;
+        }
+        return false;
+    }
+
+    private static void checkParse(Class<?> type){
+        if(!canParse(type)) throw new IllegalArgumentException("Objects of type '" + type.getName() + "' cannot be created from JSON.");
+    }
+
+    /** @return whether JSON may edit this field. Fields inherited from classes that cannot be parsed (e.g. java.lang.Thread) are off-limits. */
+    public static boolean canParse(Field field){
+        return isParseableClass(field.getDeclaringClass());
+    }
+
+    private static boolean isParseableClass(Class<?> type){
+        if(type == Color.class) return true;
+        String name = type.getName();
+        for(String pack : parseablePackages){
+            if(name.startsWith(pack)) return true;
+        }
+        //classes of code mods are trusted
+        ClassLoader loader = type.getClassLoader();
+        return loader != null && Vars.mods != null && loader.getParent() == Vars.mods.mainLoader();
+    }
+
     /** Tries to resolve a class from the class type map. */
     <T> Class<T> resolve(String base){
         return resolve(base, null);
@@ -1440,13 +1491,20 @@ public class ContentParser{
 
         //try to resolve it as a raw class name
         if(base.indexOf('.') != -1 && allowClassResolution){
+            Class<?> found = null;
+            //don't initialize the class, as static initializers of disallowed classes must not run
             try{
-                return (Class<T>)Class.forName(base);
+                found = Class.forName(base, false, ContentParser.class.getClassLoader());
             }catch(Exception ignored){
                 //try to use mod class loader
                 try{
-                    return (Class<T>)Class.forName(base, true, mods.mainLoader());
+                    found = Class.forName(base, false, mods.mainLoader());
                 }catch(Exception ignore){}
+            }
+
+            if(found != null){
+                checkParse(found);
+                return (Class<T>)found;
             }
         }
 

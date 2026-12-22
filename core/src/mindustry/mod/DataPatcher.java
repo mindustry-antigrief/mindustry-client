@@ -257,7 +257,8 @@ public class DataPatcher{
                 }
                 currentlyApplyingPatch = null;
 
-            }catch(Exception e){
+            //deeply nested JSON overflows the stack
+            }catch(Exception | StackOverflowError e){
                 set.error = true;
                 set.name = "";
                 set.warnings.add(Strings.getSimpleMessage(e));
@@ -620,13 +621,19 @@ public class DataPatcher{
                 Class<?> actualType = object.getClass();
                 if(actualType.isAnonymousClass()) actualType = actualType.getSuperclass();
 
+                if(!ContentParser.canParse(actualType)){
+                    warn("'@' cannot be edited.", actualType.getName());
+                    return;
+                }
+
                 var fields = parser.getJson().getFields(actualType);
                 var fdata = fields.get(field);
                 var fobj = object;
 
                 if(value instanceof JsonValue jsv && object instanceof UnitType && field.equals("controller")){
                     var fmeta = fields.get("controller");
-                    assignValue(object, "controller", new FieldData(fmeta), () -> Reflect.get(fobj, fmeta.field), val -> Reflect.set(fobj, fmeta.field, val), (Func<Unit, UnitController>)(u -> parser.resolveController(jsv.asString()).get()), true);
+                    var controller = parser.resolveController(jsv.asString());
+                    assignValue(object, "controller", new FieldData(fmeta), () -> Reflect.get(fobj, fmeta.field), val -> Reflect.set(fobj, fmeta.field, val), (Func<Unit, UnitController>)(u -> controller.get()), true);
                 }else if(value instanceof JsonValue jsv && object instanceof UnitType && field.equals("aiController")){
                     var fmeta = fields.get("aiController");
                     assignValue(object, "aiController", new FieldData(fmeta), () -> Reflect.get(fobj, fmeta.field), val -> Reflect.set(fobj, fmeta.field, val), parser.resolveController(jsv.asString()), true);
@@ -775,6 +782,11 @@ public class DataPatcher{
             Class<?> actualType = object.getClass();
             if(actualType.isAnonymousClass()) actualType = actualType.getSuperclass();
 
+            if(!ContentParser.canParse(actualType)){
+                warn("'@' cannot be edited.", actualType.getName());
+                return null;
+            }
+
             var fields = parser.getJson().getFields(actualType);
             var fdata = fields.get(field);
             if(fdata != null){
@@ -789,7 +801,8 @@ public class DataPatcher{
     }
 
     boolean checkField(Field field){
-        if(field.isAnnotationPresent(NoPatch.class) || field.getDeclaringClass().isAnnotationPresent(NoPatch.class)){
+        //non-public fields hold internal state
+        if(!Modifier.isPublic(field.getModifiers()) || field.isAnnotationPresent(NoPatch.class) || field.getDeclaringClass().isAnnotationPresent(NoPatch.class) || !ContentParser.canParse(field)){
             warn("Field '@' cannot be edited.", field);
             return true;
         }

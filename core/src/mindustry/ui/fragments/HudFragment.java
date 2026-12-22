@@ -1179,7 +1179,7 @@ public class HudFragment{
                             shieldMax[0] = ff.max;
                         } else if(ab instanceof ShieldArcAbility sa){
                             shield[0] = sa.data;
-                            shieldMax[0] = sa.max;
+                            shieldMax[0] = sa.scaledMax(player.unit());
                         } else {
                             shield[0] = player.unit().shield;
                             shieldMax[0] = 0;

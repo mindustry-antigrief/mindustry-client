@@ -43,7 +43,7 @@ import static mindustry.Vars.*;
 public class LogicBlock extends Block{
     public static final int maxByteLen = 1024 * 100;
     public static final int maxCompressedLen = 16_000;
-    public static final int maxLinks = 6000;
+    public static final int maxLinks = 6000, maxLinkNameLength = 64;
     public static final int maxNameLength = 32;
 
     private static @Nullable Player lastAttem;
@@ -237,8 +237,9 @@ public class LogicBlock extends Block{
                 Seq<LogicLink> links = new Seq<>();
 
                 for(int i = 0; i < total; i++){
-                    String name = stream.readUTF();
+                    String name = readLinkName(stream);
                     short x = stream.readShort(), y = stream.readShort();
+                    if(name == null) continue;
 
                     transformer.get(Tmp.p1.set(x, y));
                     links.add(new LogicLink(Tmp.p1.x, Tmp.p1.y, name, true));
@@ -250,6 +251,22 @@ public class LogicBlock extends Block{
             }
         }
         return config;
+    }
+
+    /** Reads a link name written with {@link DataOutput#writeUTF(String)}. Names that are too long are skipped without allocating anything, and null is returned. */
+    static @Nullable String readLinkName(DataInputStream stream) throws IOException{
+        int length = stream.readUnsignedShort();
+        if(length > maxLinkNameLength){
+            for(int skipped = 0; skipped < length; ){
+                int amount = stream.skipBytes(length - skipped);
+                if(amount <= 0) throw new EOFException();
+                skipped += amount;
+            }
+            return null;
+        }
+        byte[] bytes = new byte[length];
+        stream.readFully(bytes);
+        return new String(bytes, charset);
     }
 
     public static class LogicLink{
@@ -326,8 +343,9 @@ public class LogicBlock extends Block{
                 }else{
                     usedBuildings.clear();
                     for(int i = 0; i < total; i++){
-                        String name = stream.readUTF();
+                        String name = readLinkName(stream);
                         short x = stream.readShort(), y = stream.readShort();
+                        if(name == null) continue;
 
                         if(relative){
                             x += tileX();
@@ -358,8 +376,9 @@ public class LogicBlock extends Block{
 
         public String findLinkName(Block block){
             String bname = getLinkName(block);
-            Bits taken = new Bits(links.size);
-            int max = 1;
+            //the lowest free number is at most links.size + 1, so larger (possibly malicious) numbers are irrelevant
+            int max = links.size + 1;
+            Bits taken = new Bits(max + 1);
 
             for(LogicLink others : links){
                 if(others.name.startsWith(bname)){
@@ -367,24 +386,14 @@ public class LogicBlock extends Block{
                     String num = others.name.substring(bname.length());
                     try{
                         int val = Integer.parseInt(num);
-                        taken.set(val);
-                        max = Math.max(val, max);
+                        if(val > 0 && val <= max) taken.set(val);
                     }catch(NumberFormatException ignored){
                         //ignore failed parsing, it isn't relevant
                     }
                 }
             }
 
-            int outnum = 0;
-
-            for(int i = 1; i < max + 2; i++){
-                if(!taken.get(i)){
-                    outnum = i;
-                    break;
-                }
-            }
-
-            return bname + outnum;
+            return bname + taken.nextClearBit(1);
         }
 
         public void updateCode(String str){

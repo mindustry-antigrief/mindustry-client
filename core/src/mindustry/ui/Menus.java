@@ -17,6 +17,8 @@ import mindustry.ui.builder.*;
 import mindustry.ui.builder.UiBuilder.*;
 import mindustry.ui.dialogs.*;
 
+import java.net.*;
+
 import static mindustry.Vars.*;
 
 /** Class for handling menus and notifications across the network. */
@@ -378,9 +380,20 @@ public class Menus{
 
     @Remote(variants = Variant.both)
     public static void openURI(String uri){
-        if(uri == null) return;
+        if(uri == null || !isWebLink(uri)) return;
 
         ui.showConfirm(Core.bundle.format("linkopen", uri), () -> { if(Core.input.shift()) Core.app.setClipboardText(uri); else Core.app.openURI(uri); });
+    }
+
+    /** @return whether this is an http(s) link. */
+    public static boolean isWebLink(String uri){
+        try{
+            URI parsed = new URI(uri);
+            String scheme = parsed.getScheme();
+            return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && parsed.getHost() != null;
+        }catch(URISyntaxException e){
+            return false;
+        }
     }
 
     @Remote(variants = Variant.both)

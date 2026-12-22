@@ -31,6 +31,7 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.input.*;
 import mindustry.logic.*;
+import mindustry.mod.data.*;
 import mindustry.service.*;
 import mindustry.type.*;
 import mindustry.type.Planet;
@@ -839,8 +840,16 @@ public class SettingsMenuDialog extends BaseDialog{
         //purge existing tmp data, keep everything else
         tmpDirectory.deleteDirectory();
 
-        zipped.walk(f -> f.copyTo(base.child(f.path())));
-
+        //entries like '../x.jar' would be written outside the data directory
+        zipped.walk(f -> {
+            if(DataAsset.validPath(f.path())){
+                Fi target = base.child(f.path());
+                //delete in case of read-only file
+                if(!target.isDirectory()) target.delete();
+                f.copyTo(target);
+            }
+        });
+        dest.delete();
 
         //clear old data
         settings.clear();
