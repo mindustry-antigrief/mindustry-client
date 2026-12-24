@@ -189,7 +189,7 @@ public class LogicBlock extends Block{
 
             stream.read(); // Version
             int bytelen = stream.readInt();
-            if(bytelen > maxByteLen) return "";
+            if(bytelen > maxByteLen || bytelen <= 0) return "";
             byte[] bytes = new byte[bytelen];
             stream.readFully(bytes);
 

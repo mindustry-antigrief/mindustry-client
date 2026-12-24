@@ -62,7 +62,7 @@ object NetworkChatButtons {
         Log.debug("Running server button: $actionOrCommand")
         val action = actions[actionOrCommand.substringBefore(' ')]
         if (action != null) action(actionOrCommand.substringAfter(' '))
-        else if (actionOrCommand.getOrNull(0) == '/') handleClientCommand(actionOrCommand, false)
+        else if (actionOrCommand.getOrNull(0) == '/') Call.sendChatMessage(actionOrCommand)
     }
 
     /** First 8 bytes of the SHA-256 digest of [message], as a long. */
