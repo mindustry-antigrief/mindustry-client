@@ -25,8 +25,8 @@ class TLSDataTransmission : Transmission {
     constructor(input: ByteArray, id: Long, @Suppress("UNUSED_PARAMETER") senderID: Int) {
         this.id = id
         val buf = ByteBuffer.wrap(input)
-        source = BigInteger(buf.bytes(buf.int))
-        destination = BigInteger(buf.bytes(buf.int))
+        source = BigInteger(buf.byteArray)
+        destination = BigInteger(buf.byteArray)
         content = buf.remainingBytes()
     }
 

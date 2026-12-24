@@ -78,8 +78,8 @@ class CommandTransmission : Transmission {
         val buf = input.buffer()
         type = Commands.entries.getOrNull(buf.int)
         signature = buf.bytes(Signatures.SIGNATURE_LENGTH)
-        certSN = buf.bytes(buf.int)
-        additionalInfo = buf.bytes(buf.int)
+        certSN = buf.byteArray
+        additionalInfo = buf.byteArray
         destination = buf.int
         timestamp = buf.long.toInstant()
         this.id = id

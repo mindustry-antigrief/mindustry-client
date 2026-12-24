@@ -102,13 +102,13 @@ object BlockCommunicationSystem : CommunicationSystem() {
         val bytes: ByteArray
         try {
             bytes = Base32768Coder.decode(message.removePrefix(ClientVars.MESSAGE_BLOCK_PREFIX))
+            listeners.forEach {
+                it(bytes, id)
+            }
         } catch (exception: Exception) {
             return
         }
 
-        listeners.forEach {
-            it(bytes, id)
-        }
     }
 
     /** Initializes listeners. */

@@ -253,7 +253,11 @@ fun ByteBuffer.putByteArray(bytes: ByteArray) {
     put(bytes)
 }
 
-val ByteBuffer.byteArray get() = bytes(int)
+val ByteBuffer.byteArray: ByteArray get() {
+    val arraySize = getInt()
+    if(arraySize < remaining()) return bytes(arraySize)
+    else throw IOException("invalid size: longer than data")
+}
 
 fun ByteBuffer.putInstantSeconds(instant: Instant) { putLong(instant.epochSecond) }
 

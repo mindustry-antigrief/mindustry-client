@@ -29,8 +29,7 @@ class TlsRequestTransmission : Transmission {
             return
         }
         val buf = ByteBuffer.wrap(input)
-        val size = buf.int
-        sourceSN = BigInteger(buf.bytes(size))
+        sourceSN = BigInteger(buf.byteArray)
         destinationSN = BigInteger(buf.remainingBytes())
     }
 
