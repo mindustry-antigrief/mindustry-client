@@ -308,8 +308,11 @@ public class CoreBlock extends StorageBlock{
                 }).size(40f);
             } // Else deselect
 
-            if(!state.rules.coreBuildAndConfig || (team == state.rules.defaultTeam && team.cores().size == 1)){
-                deselect();
+            if(!state.rules.coreBuildAndConfig){
+                if(team == state.rules.defaultTeam && team.cores().size == 1){
+                    //Nothing to configure
+                    deselect();
+                }
                 return;
             }
 
@@ -355,11 +358,6 @@ public class CoreBlock extends StorageBlock{
                 builder.getPlayer().team(next);
             }
             changeTeam(next);
-        }
-
-        @Override
-        public boolean shouldHideConfigure(Player player){
-            return !state.rules.coreBuildAndConfig;
         }
 
         @Override
@@ -611,7 +609,7 @@ public class CoreBlock extends StorageBlock{
         @Override
         public void created(){
             super.created();
-            block.configurable = state.rules.coreBuildAndConfig;
+            // block.configurable = state.rules.coreBuildAndConfig;
 
             Events.fire(new CoreChangeEvent(this));
         }
@@ -688,7 +686,7 @@ public class CoreBlock extends StorageBlock{
 
         @Override
         public void updateTile(){
-            block.configurable = state.rules.coreBuildAndConfig;
+            // block.configurable = state.rules.coreBuildAndConfig;
             iframes -= Time.delta;
             thrusterTime -= Time.delta/90f;
         }
