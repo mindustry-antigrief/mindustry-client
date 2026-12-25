@@ -93,7 +93,7 @@ public class KeybindDialog extends Dialog{
                 lastCategory = keybind.category;
             }
 
-            boolean isAxis = keybind.defaultValue instanceof Axis;
+            boolean isAxis = keybind.defaultValue instanceof Axis a && (a.key == null || a.modifiers.length == 0);
             table.add(bundle.get("keybind." + keybind.name + ".name", Strings.capitalize(keybind.name)), Color.white).left().padRight(40).padLeft(8);
 
             if(isAxis){
@@ -138,11 +138,15 @@ public class KeybindDialog extends Dialog{
     
     void rebind(KeyBind bind, Seq<KeyCode> modifiers, KeyCode newKey){
         if(rebindDialog != null) rebindDialog.hide();
-        boolean isAxis = bind.defaultValue instanceof Axis;
+        boolean isAxis = bind.defaultValue instanceof Axis a && (a.key == null || a.modifiers.length == 0);
 
         if(isAxis){
             if(newKey.axis || !rebindMin){
-                if(newKey == minKey && modifiers.isEmpty()) newKey = KeyCode.unset; //if the user enters the same key for both sides of the axis, set the up side to unset. this keeps the same behavior as previous but stores more sensible data.
+                //if the user enters the same key for both sides of the axis, set the up side to unset
+                //this keeps the same behavior as previous but stores more sensible data.
+                //Unless there's modifiers, then the modifiers are applied to only one side
+                //this allows binding rotate to r/shift+r like in factorio
+                if(newKey == minKey && modifiers.isEmpty()) newKey = KeyCode.unset;
                 bind.value = newKey.axis ? new Axis(newKey) : new Axis(minKey, newKey);
             }
         }else{
