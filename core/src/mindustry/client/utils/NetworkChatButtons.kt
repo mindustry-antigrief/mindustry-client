@@ -4,6 +4,7 @@ import arc.*
 import arc.util.*
 import arc.util.io.*
 import mindustry.*
+import mindustry.gen.*
 import mindustry.ui.fragments.ChatFragment.*
 import java.io.*
 import java.security.*
