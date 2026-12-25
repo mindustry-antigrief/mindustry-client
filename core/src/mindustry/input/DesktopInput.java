@@ -90,6 +90,8 @@ public class DesktopInput extends InputHandler{
     public float dragX = Float.NaN, dragY;
     /** Whether the player has provided movement input since some other code set it to false */
     public boolean moved = false;
+    /** Index of the core to respawn at. Used for respawn next and respawn previous */
+    public int respawnCoreIndex = -1;
 
     @Override
     public void reset(){
@@ -783,16 +785,25 @@ public class DesktopInput extends InputHandler{
         if(!player.dead() && !state.isPaused() && !locked){
             boolean ignoreKeys = scene.hasField() || (commandMode && selectedUnits.any() && input.keyDown(Binding.selectUnitTypeModifier));
             updateMovement(player.unit(), ignoreKeys);
-            if(!ignoreKeys && Core.input.keyTap(Binding.respawn) && !scene.hasDialog()){
+            if(!ignoreKeys && (Core.input.keyTap(Binding.respawn) || Core.input.keyTap(Binding.respawnNext) || Core.input.keyTap(Binding.respawnPrevious)) && !scene.hasDialog()){
                 controlledType = null;
                 recentRespawnTimer = 1f;
                 droppingItem = false;
                 var u = player.unit();
                 var best = player.bestCore();
-                if(CoreBlock.preferredCoreType == null || // No preferred type
+                if(Core.input.keyTap(Binding.respawnPrevious)){
+                    var cores = player.team().cores();
+                    respawnCoreIndex = (respawnCoreIndex - 1 + cores.size) % cores.size;
+                    Call.buildingControlSelect(player, cores.get(respawnCoreIndex));
+                    ui.showInfoToast(Core.bundle.format("respawnindex", respawnCoreIndex + 1, cores.size), 1.5f);
+                } else if(Core.input.keyTap(Binding.respawnNext)){
+                    var cores = player.team().cores();
+                    respawnCoreIndex = (respawnCoreIndex + 1) % cores.size;
+                    Call.buildingControlSelect(player, cores.get(respawnCoreIndex));
+                    ui.showInfoToast(Core.bundle.format("respawnindex", respawnCoreIndex + 1, cores.size), 1.5f);
+                } else if(CoreBlock.preferredCoreType == null || // No preferred type
                     (!u.spawnedByCore && // Player is a non core unit
-                        ((u.dockedType != null && u.dockedType.coreUnitDock) || // Player has a core unit docked currently
-                        (best != null && ((CoreBlock)best.block).unitType != null && ((CoreBlock)best.block).unitType.coreUnitDock)) // Best core spawns a dockable unit FINISHME: Why? This is still going to trigger a full respawn
+                        (u.dockedType != null && u.dockedType.coreUnitDock) // Player has a core unit docked currently
                     )
                 ){
                     // Use original spawning mechanism for docking units

@@ -18,6 +18,8 @@ public class Binding{
 
     boost = KeyBind.add("boost", KeyCode.shiftLeft),
     respawn = KeyBind.add("respawn", KeyCode.v),
+    respawnNext = KeyBind.add("respawn_next", KeyCode.v, KeyCode.altLeft),
+    respawnPrevious = KeyBind.add("respawn_previous", KeyCode.v, KeyCode.altLeft, KeyCode.shiftLeft),
     control = KeyBind.add("control", KeyCode.controlLeft),
     select = KeyBind.add("select", KeyCode.mouseLeft),
     deselect = KeyBind.add("deselect", KeyCode.mouseRight),
