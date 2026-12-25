@@ -518,7 +518,7 @@ public class Vars implements Loadable{
             bind.load();
         }
 
-        Binding.init();
+        Binding.init(); //FOOS: we actually use this, call it somewhere else if anuke removes it
 
         //https://github.com/Anuken/Mindustry/issues/8483
         if(settings.getInt("uiscale") == 5){

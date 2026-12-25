@@ -319,25 +319,6 @@ public class DesktopInput extends InputHandler{
         Draw.reset();
     }
 
-    private enum JSBindingOption {
-
-        shift(() -> input.shift(), "keybind1shiftcommand", "No JS configured for Shift+@, go to client settings to add a script to run"), // FINISHME: Bundle
-        ctrl(() -> input.ctrl(), "keybind1ctrlcommand", "No JS configured for Ctrl+@, go to client settings to add a script to run"),
-        alt(() -> input.alt(), "keybind1altcommand", "No JS configured for Alt+@, go to client settings to add a script to run"),
-        none(() -> true, "keybind1command", "No JS configured for keybind @, go to client settings to add a script to run"),
-        ;
-
-        public final Boolp check;
-        public final String settingsKey;
-        public final String message;
-
-        JSBindingOption(Boolp check, String settingsKey, String message){
-            this.check = check;
-            this.settingsKey = settingsKey;
-            this.message = message;
-        }
-    }
-
     @Override
     public void update(){ // FINISHME v8: This has been cleaned up in v8. We should mirror those changes and ideally have an updateClient() or something for handling client keybinds.
         super.update();
@@ -386,17 +367,17 @@ public class DesktopInput extends InputHandler{
                 if(input.keyTap(Binding.invisibleAirUnits)) hidingAirUnits ^= true;
                 else if(input.keyTap(Binding.invisibleUnits)) hidingUnits ^= true;
 
-                if(input.keyTap(Binding.runJS)){
-                    boolean ran = false;
-                    for(var opt : JSBindingOption.values()){
-                        if(opt.check.get() && !ran){
-                            if(!settings.getString(opt.settingsKey, "").isEmpty()){
-                                ChatFragment.handleClientCommand(Core.settings.getString(opt.settingsKey));
-                                ran = true;
-                            } else {
-                                Vars.player.sendMessage(Strings.format(opt.message, Binding.runJS.value.key.toString()));
-                            }
+                for(var bind : Binding.customCommandBindings){
+                    if(input.keyTap(bind)){
+                        String command = settings.getString(bind.name + "-command", "");
+                        if(!command.isEmpty()){
+                            ChatFragment.handleClientCommand(command);
+                            break;
+                        } else {
+                            String bindName = Seq.with(bind.value.modifiers).toString("", m -> m.getModifierName() + " + ") + bind.value.key.getName();
+                            Vars.player.sendMessage(Strings.format("No command configured for keybind @, go to client settings to add a command to run", bindName));
                         }
+                        break;
                     }
                 }
 

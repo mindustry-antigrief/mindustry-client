@@ -1,7 +1,10 @@
 package mindustry.input;
 
+import arc.*;
 import arc.input.*;
 import arc.input.KeyBind.*;
+import arc.struct.*;
+import arc.util.*;
 import mindustry.*;
 
 public class Binding{
@@ -176,10 +179,21 @@ public class Binding{
     assistPlayer = KeyBind.add("assist_player", KeyCode.mouseLeft, KeyCode.shiftLeft),
     assistPlayerCursor = KeyBind.add("assist_player_cursor", KeyCode.mouseLeft, KeyCode.controlLeft),
     assistPlayerBuildpath = KeyBind.add("assist_player_buildpath", KeyCode.mouseLeft, KeyCode.controlLeft, KeyCode.altLeft),
-    assistPlayerFreemove = KeyBind.add("assist_player_freemove", KeyCode.mouseLeft, KeyCode.shiftLeft, KeyCode.altLeft),
-    runJS = KeyBind.add("run_js", KeyCode.u)
+    assistPlayerFreemove = KeyBind.add("assist_player_freemove", KeyCode.mouseLeft, KeyCode.shiftLeft, KeyCode.altLeft)
     ;
 
-    //dummy static class initializer
-    public static void init(){}
+    public static final Seq<KeyBind> customCommandBindings = Seq.with(
+        KeyBind.add("custom_command_1", KeyCode.u, KeyCode.shiftLeft),
+        KeyBind.add("custom_command_2", KeyCode.u, KeyCode.controlLeft),
+        KeyBind.add("custom_command_3", KeyCode.u, KeyCode.altLeft),
+        KeyBind.add("custom_command_4", KeyCode.u)
+    );
+
+    //not a dummy static class initializer
+    public static void init(){
+        int numCustomCommands = Core.settings.getInt("fooscustomcommandsnumber", 6);
+        for(int i = 5; i <= numCustomCommands; i ++){
+            customCommandBindings.add(KeyBind.add(Strings.format("custom_command_@", i), KeyCode.unset));
+        }
+    }
 }

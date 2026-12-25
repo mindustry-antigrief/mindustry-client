@@ -497,10 +497,9 @@ public class SettingsMenuDialog extends BaseDialog{
 
         client.category("misc");
         client.updatePref();
-        client.textPref("keybind1shiftcommand", "");
-        client.textPref("keybind1ctrlcommand", "");
-        client.textPref("keybind1altcommand", "");
-        client.textPref("keybind1command", "");
+        for(int i = 1; i <= settings.getInt("fooscustomcommandsnumber", 6); i ++){
+            client.textPref(Strings.format("custom_command_@-command", i), "");
+        }
         client.sliderPref("minepathcap", 5000, -100, 5000, 100, s -> s == 0 ? "Unlimited" : s == -100 ? "Never" : String.valueOf(s));
         client.sliderPref("defaultbuildpathradius", 0, 0, 250, 5, s -> s == 0 ? "Unlimited" : String.valueOf(s));
         client.sliderPref("modautoupdate", 1, 0, 2, s -> s == 0 ? "@off" : s == 1 ? "In Background" : "Restart Game");
@@ -542,6 +541,7 @@ public class SettingsMenuDialog extends BaseDialog{
         client.checkPref("betterenemyblocktapping", false);
         client.checkPref("autoohno", false);
         client.checkPref("client-experimentals", false);
+        client.sliderPref("fooscustomcommandsnumber", 6, 4, 25, String::valueOf);
 
         if (settings.getBool("client-experimentals") || OS.hasProp("policone")) {
             client.category("experimental");

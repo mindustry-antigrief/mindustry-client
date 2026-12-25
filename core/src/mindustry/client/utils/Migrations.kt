@@ -188,4 +188,37 @@ class Migrations {
             }
         }
     }
+    private fun migration14(){
+        if(prevMigration > 1){
+            settings.getString("keybind1shiftcommand", null)?.let {
+                settings.put("custom_command_1-command", it)
+            }
+            settings.getString("keybind1ctrlcommand", null)?.let {
+                settings.put("custom_command_2-command", it)
+            }
+            settings.getString("keybind1altcommand", null)?.let {
+                settings.put("custom_command_3-command", it)
+            }
+            settings.getString("keybind1command", null)?.let {
+                settings.put("custom_command_4-command", it)
+            }
+            settings.get("keybind-default-keyboard-run_js-key", null)?.let {
+                val key = it as Int
+                //just the first 4
+                //for some reason slicing doesn't compile
+                val test = Binding.customCommandBindings
+                val bindingsToMigrate = Binding.customCommandBindings.toArray().slice(0..3)
+                for(bind in bindingsToMigrate){
+                    bind.save()
+                }
+                settings.put("keybind-default-keyboard-custom_command_1-key", key)
+                settings.put("keybind-default-keyboard-custom_command_2-key", key)
+                settings.put("keybind-default-keyboard-custom_command_3-key", key)
+                settings.put("keybind-default-keyboard-custom_command_4-key", key)
+                for(bind in bindingsToMigrate){
+                    bind.load();
+                }
+            }
+        }
+    }
 }
